@@ -1,0 +1,76 @@
+// Skema database ProdTrack
+// Dokumentasi Prisma: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  DIRENCANAKAN
+  PROSES
+  QC
+  SELESAI
+  DIBATALKAN
+}
+
+enum Priority {
+  RENDAH
+  SEDANG
+  TINGGI
+}
+
+enum Division {
+  PPIC
+  PRODUKSI
+  QC
+  GUDANG
+}
+
+enum ActivityAction {
+  CREATE
+  UPDATE
+  STATUS
+  PROGRESS
+  DELETE
+  RESTORE
+}
+
+model WorkOrder {
+  id          Int           @id @default(autoincrement())
+  number      String        @unique
+  product     String
+  quantity    Int
+  producedQty Int           @default(0)
+  division    Division
+  priority    Priority      @default(SEDANG)
+  status      Status        @default(DIRENCANAKAN)
+  startDate   DateTime      @db.Date
+  dueDate     DateTime      @db.Date
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  // Soft delete: data tidak benar-benar dihapus, hanya ditandai
+  deletedAt   DateTime?
+  activities  ActivityLog[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@index([dueDate])
+}
+
+model ActivityLog {
+  id          Int            @id @default(autoincrement())
+  workOrderId Int
+  workOrder   WorkOrder      @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  action      ActivityAction
+  description String
+  createdAt   DateTime       @default(now())
+
+  @@index([workOrderId])
+  @@index([createdAt])
+}
